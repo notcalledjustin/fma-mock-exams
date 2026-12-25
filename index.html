@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>F=ma mock exams</title>
+<meta name="claude:search" content="Timed mock F=ma physics contest exams, 2010 to 2026. Pick a year, start a 75-minute clock, fill a bubble answer sheet, and get graded automatically with the official key. Exam list first, then the booklet beside a green optical answer sheet.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: sticky timer bar; exam booklet on the left, optical answer sheet on the right (stacks on phones) */
+:root {
+  --bg: #eef1ef; --paper: #ffffff; --fg: #1b2420; --muted: #5e6b65; --line: #cfd8d3;
+  --sheet: #e3efe8; --accent: #2f7a56; --accent-fg: #ffffff;
+  --good: #2f7a56; --bad: #c2412d; --warn: #b7791f;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #131816; --paper: #1c2320; --fg: #e4ebe7; --muted: #94a39c; --line: #2f3a35;
+  --sheet: #18241e; --accent: #5cbf8f; --accent-fg: #0d1a13; --good: #5cbf8f; --bad: #ef7a64; --warn: #e0a84a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #131816; --paper: #1c2320; --fg: #e4ebe7; --muted: #94a39c; --line: #2f3a35;
+  --sheet: #18241e; --accent: #5cbf8f; --accent-fg: #0d1a13; --good: #5cbf8f; --bad: #ef7a64; --warn: #e0a84a; color-scheme: dark }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+button { font: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.brand { font-weight: 600; font-size: 16px; }
+.brand small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+.timer { margin-left: auto; font-family: var(--mono); font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.timer.low { color: var(--warn); } .timer.out { color: var(--bad); }
+.btn { border: 1px solid var(--accent); background: var(--accent); color: var(--accent-fg); border-radius: 6px; padding: 8px 16px; font-weight: 600; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; padding-block: 20px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1240px; margin: 0 auto; }
+@media (max-width: 820px) { main { grid-template-columns: minmax(0, 1fr); } .sheet { position: static !important; max-height: none !important; } }
+
+.booklet { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.booklet canvas { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.booklet .note a { color: var(--accent); }
+.booklet .note { color: var(--muted); padding: 40px 0; text-align: center; }
+.tabs { display: flex; gap: 8px; }
+.tabs[hidden] { display: none; }
+
+.sheet { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 76px); align-self: start; max-height: calc(100vh - 100px); overflow-y: auto;
+  background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 14px 14px 16px; }
+.sheet h2 { margin: 0 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+.sheet .hint { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+.cols { display: grid; grid-template-columns: 28px repeat(5, 1fr); gap: 4px 6px; align-items: center; font-family: var(--mono); font-size: 12px; }
+.cols .hdr { text-align: center; color: var(--muted); font-size: 11px; }
+.qn { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bub { width: 30px; height: 22px; justify-self: center; border-radius: 11px; border: 1.5px solid var(--accent); background: transparent; color: var(--accent);
+  font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 0; }
+.bub:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.bub.on { background: var(--fg); border-color: var(--fg); color: var(--paper); }
+.bub:disabled { cursor: default; }
+.bub.right { background: var(--good); border-color: var(--good); color: #fff; }
+.bub.wrong { background: var(--bad); border-color: var(--bad); color: #fff; }
+.bub.key { box-shadow: 0 0 0 2px var(--good); }
+.count { margin-top: 12px; font-size: 12px; color: var(--muted); }
+
+.results { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; display: grid; gap: 10px; }
+.results h2 { margin: 0; font-size: 20px; text-wrap: balance; }
+.stats { display: flex; gap: 24px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.stats div b { display: block; font-family: var(--mono); font-size: 24px; }
+.stats div span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.miss { font-size: 13px; color: var(--muted); }
+
+.gate { max-width: 520px; margin: 40px auto; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 28px; display: grid; gap: 14px; }
+.gate h1 { margin: 0; font-size: 24px; text-wrap: balance; }
+.gate ul { margin: 0; padding-left: 18px; color: var(--muted); line-height: 1.6; }
+.gate .btn { justify-self: start; padding: 10px 22px; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{height:auto;min-height:100%}
+body{margin:0}
+.home{max-width:1000px;margin:0 auto;padding:24px 16px 48px}
+.home h1{margin:0 0 6px;font-size:28px}
+.home p{margin:0 0 18px;color:var(--muted);line-height:1.5;max-width:65ch}
+.exams{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.exam{display:block;text-align:left;background:var(--paper);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-height:88px}
+.exam:hover{border-color:var(--accent)}
+.exam b{display:block;font-family:var(--mono);font-size:22px}
+.exam span{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.exam .done{color:var(--good);font-weight:600}
+#end{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:var(--bg);color:var(--fg);overflow:hidden}
+#end[open]{display:grid;place-items:center}
+#confetti{position:absolute;inset:0;pointer-events:none}
+.endbox{text-align:center;padding:24px;display:grid;gap:12px;justify-items:center}
+.endbox h2{margin:0;font-size:clamp(32px,7vw,52px);line-height:1.05}
+.endscore{font-family:var(--mono);font-weight:600;font-size:clamp(40px,10vw,72px);line-height:1.1}
+.pass .endscore{color:var(--good)}
+.endbox p{margin:0;color:var(--muted)}
+.endbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+</style></head><body>
+<header>
+  <button class="btn ghost" id="backBtn" hidden>All exams</button>
+  <div class="brand"><span id="title">F=ma mock exams</span><small id="sub">25 questions · 75 minutes each</small></div>
+  <div class="timer" id="timer" hidden>75:00</div>
+  <button class="btn" id="submitBtn" hidden>Submit</button>
+  <button class="btn ghost" id="cancelBtn" hidden>Keep working</button>
+  <button class="btn ghost" id="retakeBtn" hidden>Retake</button>
+</header>
+
+<section class="home" id="home">
+  <h1>Pick an exam</h1>
+  <p>Every F=ma on phoXiv from 2010 to 2026. 2010–2014 take off ¼ point per wrong answer; later years have no penalty.</p>
+  <div class="exams" id="exams"></div>
+</section>
+
+<section class="gate" id="gate" hidden>
+  <h1 id="gateTitle">F=ma</h1>
+  <ul>
+    <li>The clock starts at 75:00 when you press Start and does not pause.</li>
+    <li>Mark answers on the sheet. Click a filled bubble again to erase it.</li>
+    <li id="scoring"></li>
+    <li>Take it in one go. A refresh is safe, but leaving for the exam list ends the test without a score.</li>
+    <li>At 0:00 the sheet is collected and graded automatically.</li>
+  </ul>
+  <button class="btn" id="startBtn">Start the test</button>
+</section>
+
+<main id="exam" hidden>
+  <div class="booklet">
+    <div class="results" id="results" hidden></div>
+    <div class="tabs" id="tabs" hidden>
+      <button class="btn" id="tabProblems">Test booklet</button>
+      <button class="btn ghost" id="tabSolutions">Official solutions</button>
+    </div>
+    <div id="pages"></div>
+  </div>
+  <aside class="sheet">
+    <h2>Answer sheet</h2>
+    <p class="hint" id="hint">Fill one bubble per question.</p>
+    <div class="cols" id="grid"></div>
+    <div class="count" id="count"></div>
+  </aside>
+</main>
+
+<dialog id="end" aria-labelledby="endTitle">
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <div class="endbox">
+    <h2 id="endTitle"></h2>
+    <div class="endscore" id="endScore"></div>
+    <p id="endCut"></p>
+    <div class="endbtns"><button class="btn" id="endHome">Return home</button><button class="btn ghost" id="endReview">See answers</button></div>
+  </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+{
+// p = penalty per wrong answer. alt = extra answers the official solutions also gave credit for (question number: letters).
+// cut = USAPhO qualifying score that year. unofficial = AAPT never posted one we could find; the number is from students' forum posts.
+// The page shows <id>/problems.pdf and <id>/solutions.pdf if they sit beside it (run get-pdfs.sh); otherwise it links to phoXiv.
+const EXAMS = [
+  { id: "2026", cut: 16, key: "ADBAEDCBBCDBCBBEDBADCACCA", alt: { 17: "E" } },
+  { id: "2025", cut: 15, key: "BDCCBACCECCAADEABDECBBBAE" },
+  { id: "2024", cut: 14, key: "BADDCCCBCDAABCECEBABDDDBE" },
+  { id: "2023", cut: 18, key: "EBEEBADBEDABDEBCEECCCADDC", alt: { 15: "D" } },
+  { id: "2022a", cut: 15, key: "BDCBCDEEAADDCCBDBBABEECBA" },
+  { id: "2022b", cut: 15, key: "DACAEDAECBEADEBBBDEDBDCCD" },
+  { id: "2021", cut: 15, key: "CEBECDDDBCDCDCBACBEBAACBE" },
+  { id: "2020a", cut: 16, key: "EEBBABECBACDCBADBDEBBACDC", alt: { 14: "ACDE", 21: "C" } },
+  { id: "2020b", cut: 16, key: "DADCCAACBBBCBCADEAAECACDD" },
+  { id: "2019a", cut: 16, key: "CEECCABCEDBBCDBCADAAECDDA", alt: { 16: "A" } },
+  { id: "2019b", cut: 17, key: "BACDECBABDACDEDBDAACECBEA" },
+  { id: "2018a", cut: 14, key: "DBBAEAEDBEDDECABDCECAACEB" },
+  { id: "2018b", cut: 15, key: "BDCEDDACEDCCDBECEBEABBAED" },
+  { id: "2017", cut: 16, key: "DBBBCEDEDBBEDAEDBDDADCCAA" },
+  { id: "2016", cut: 14, key: "EBEDCACBEDACEACCAEDEAADBA" },
+  { id: "2015", cut: 18, key: "DABAEAABAECEDCDEEDABBCBAA" },
+  { id: "2014", cut: 12.5, key: "EEDCCBCDCEEEDDABCBBBAEACA", p: .25 },
+  { id: "2013", cut: 12.25, key: "ECEECCDAEBCBABDDBEBEADEAD", p: .25 },
+  { id: "2012", cut: 15.5, key: "DACBDBEBCDBDEAAEABDECACCC", p: .25 },
+  { id: "2011", cut: 15, unofficial: true, key: "AEDBBEBDCCCCDDDEDACBADEAC", p: .25 },
+  { id: "2010", cut: 13.75, unofficial: true, key: "CDBACEDBCAEBDBCEDEDAEDCBA", p: .25 },
+];
+const N = 25, LIMIT = 75 * 60 * 1000, L = "ABCDE".split("");
+const $ = id => document.getElementById(id);
+const name = e => e.id.slice(0, 4) + (e.id[4] ? " " + e.id[4].toUpperCase() : "");
+const file = (e, kind) => `${e.id}/${kind}.pdf`;
+const remote = (e, kind) => `https://cdn.phoxiv.org/olympiads/fma/${e.id.slice(0, 4)}/${kind}${e.id[4] ? "_" + e.id[4] : ""}.pdf`;
+const store = e => "fma-all-" + e.id;
+const fresh = () => ({ start: null, answers: Array(N).fill(null), done: false });
+const mem = {}; // used when browser storage is unavailable
+// A finished attempt lives under store(e). A running one lives under live(e) only so a refresh can't lose it; leaving the test deletes it.
+const live = e => store(e) + "-live";
+function read(k) {
+  let s = mem[k];
+  try { s = JSON.parse(localStorage.getItem(k)) || s; } catch (x) {}
+  return s && Array.isArray(s.answers) ? s : null;
+}
+function write(k, v) { mem[k] = v; try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (x) {} }
+const finished = e => { const s = read(store(e)); return s?.done ? s : null; };
+let ex = null, st = fresh(), tick, confirming = false, retakeArm = false, quitArm = false;
+const save = () => { if (st.done) { write(store(ex), st); write(live(ex), null); } else write(live(ex), st); };
+const running = () => !!ex && !!st.start && !st.done;
+const accepts = (e, i, a) => !!a && (a === e.key[i] || !!e.alt?.[i + 1]?.includes(a));
+function fmt(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+function grade(e, s) {
+  let c = 0, w = 0; const missed = [], blank = [];
+  s.answers.forEach((a, i) => { if (!a) blank.push(i + 1); else if (accepts(e, i, a)) c++; else { w++; missed.push(i + 1); } });
+  return { c, w, missed, blank, score: c - w * (e.p || 0) };
+}
+const num = x => x % 1 ? x.toFixed(2) : String(x);
+
+// Exam list
+function showHome() {
+  clearInterval(tick); renderId++; ex = null;
+  $("title").textContent = "F=ma mock exams"; $("sub").textContent = "25 questions · 75 minutes each";
+  for (const i of ["timer", "submitBtn", "cancelBtn", "retakeBtn", "backBtn", "gate", "exam"]) $(i).hidden = true;
+  $("home").hidden = false;
+  $("exams").innerHTML = EXAMS.map(e => {
+    write(live(e), null);
+    const s = finished(e);
+    const status = s ? `<span class="done">${num(grade(e, s).score)} / 25</span>` : "<span>Not taken</span>";
+    const best = s?.best != null ? `<span>Best ${num(s.best)}</span>` : "";
+    return `<button class="exam" data-id="${e.id}"><b>${name(e)}</b>${status}${best}</button>`;
+  }).join("");
+}
+$("exams").addEventListener("click", e => { const b = e.target.closest(".exam"); if (b) location.hash = b.dataset.id; });
+$("backBtn").onclick = () => {
+  if (running() && st.answers.some(Boolean) && !quitArm) return armQuit();
+  if (running()) write(live(ex), null);
+  st = fresh(); location.hash = "exams";
+};
+function armQuit() { quitArm = true; $("backBtn").textContent = "Quit and lose answers?"; $("backBtn").classList.add("danger"); $("cancelBtn").hidden = false; }
+
+// One exam
+function openExam(e, retake) {
+  clearInterval(tick); renderId++; ex = e; st = retake ? { ...fresh(), best: finished(e)?.best } : read(live(e)) || finished(e) || fresh(); disarm();
+  $("home").hidden = true; $("backBtn").hidden = false; $("timer").hidden = false;
+  $("title").textContent = name(e) + " F=ma"; $("sub").textContent = "25 questions · 75 minutes · g = 10 N/kg unless stated";
+  $("timer").textContent = "75:00"; $("timer").className = "timer";
+  $("results").hidden = $("tabs").hidden = $("submitBtn").hidden = $("retakeBtn").hidden = true;
+  if (st.start) return enterExam();
+  $("exam").hidden = true; $("gate").hidden = false;
+  $("gateTitle").textContent = name(e) + " F=ma";
+  $("scoring").textContent = e.p ? "Scoring: +1 correct, −¼ wrong, 0 blank (this year's rule)." : "Scoring: +1 correct, 0 wrong, 0 blank (no guessing penalty).";
+}
+function enterExam() {
+  $("gate").hidden = true; $("exam").hidden = false; $("tabProblems").className = "btn"; $("tabSolutions").className = "btn ghost";
+  paintSheet(); showDoc("problems");
+  if (st.done) finish(); else { $("submitBtn").hidden = false; runTimer(); }
+}
+$("startBtn").onclick = () => { st = { ...fresh(), best: st.best }; st.start = Date.now(); save(); enterExam(); };
+
+// Answer sheet
+$("grid").innerHTML = "<span></span>" + L.map(l => `<span class="hdr">${l}</span>`).join("") +
+  Array.from({ length: N }, (_, q) => `<span class="qn">${q + 1}</span>` +
+    L.map(l => `<button class="bub" id="b${q}${l}" data-q="${q}" data-l="${l}" aria-label="Question ${q + 1} choice ${l}">${l}</button>`).join("")).join("");
+$("grid").addEventListener("click", e => {
+  const b = e.target.closest(".bub"); if (!b || st.done) return;
+  const q = +b.dataset.q, l = b.dataset.l;
+  st.answers[q] = st.answers[q] === l ? null : l; save(); paintSheet();
+});
+function paintSheet() {
+  for (let q = 0; q < N; q++) for (const l of L) {
+    const b = $("b" + q + l), a = st.answers[q], mine = a === l;
+    b.className = "bub"; b.disabled = st.done; b.setAttribute("aria-pressed", mine);
+    if (!st.done) { if (mine) b.classList.add("on"); }
+    else if (mine) b.classList.add(accepts(ex, q, l) ? "right" : "wrong");
+    else if (l === ex.key[q] && !accepts(ex, q, a)) b.classList.add("key");
+  }
+  $("count").textContent = st.done ? "Green ring marks the correct answer where you missed it." : `${st.answers.filter(Boolean).length} of ${N} answered`;
+  $("hint").textContent = st.done ? "Graded." : "Fill one bubble per question.";
+}
+
+// Timer
+function runTimer() {
+  const t = () => {
+    const left = LIMIT - (Date.now() - st.start), el = $("timer");
+    el.textContent = fmt(left); el.className = "timer" + (left < 5 * 60e3 ? " low" : "");
+    if (left <= 0) finish();
+  };
+  tick = setInterval(t, 250); t();
+}
+
+// Grading
+function finish() {
+  clearInterval(tick);
+  if (!st.done) {
+    st.done = true; st.end = Math.min(Date.now(), st.start + LIMIT);
+    st.best = Math.max(st.best ?? -99, grade(ex, st).score); save();
+    showEnd(ex, grade(ex, st).score);
+  }
+  const g = grade(ex, st), used = fmt(st.end - st.start), r = $("results");
+  $("timer").textContent = used; $("timer").className = "timer"; r.hidden = false;
+  const notes = Object.entries(ex.alt || {}).map(([q, a]) => a.length > 1 ? `#${q}: any answer gets credit` : `#${q}: ${ex.key[q - 1]} or ${a} gets credit`);
+  r.innerHTML = `<h2>Score: ${num(g.score)} / 25</h2>
+    <div class="stats"><div><b>${g.c}</b><span>Correct</span></div><div><b>${g.w}</b><span>Wrong</span></div>
+    <div><b>${g.blank.length}</b><span>Blank</span></div><div><b>${used}</b><span>Time used</span></div></div>
+    <div class="miss">${g.missed.length ? "Missed: " + g.missed.join(", ") : "No wrong answers."}${g.blank.length ? " · Blank: " + g.blank.join(", ") : ""}</div>
+    <div class="miss">USAPhO cutoff: ${num(ex.cut)}${ex.unofficial ? " (unofficial)" : ""} · ${g.score >= ex.cut ? "Passed" : "Not passed"}</div>
+    ${notes.length ? `<div class="miss">Official solutions: ${notes.join("; ")}.</div>` : ""}`;
+  disarm(); $("submitBtn").hidden = true; $("retakeBtn").hidden = $("tabs").hidden = false;
+  paintSheet();
+}
+
+// End screen, shown once when a test is handed in
+function showEnd(e, score) {
+  const pass = score >= e.cut, gap = e.cut - score;
+  $("endTitle").textContent = pass ? "You made USAPhO!" : "Not this time";
+  $("endScore").textContent = `${num(score)} / 25`;
+  $("endCut").textContent = `${name(e)} cutoff: ${num(e.cut)}${e.unofficial ? " (unofficial, from students' posts)" : ""}` + (pass ? "" : ` · ${num(gap)} short`);
+  $("end").className = pass ? "pass" : "";
+  $("end").showModal();
+  if (pass && !matchMedia("(prefers-reduced-motion: reduce)").matches) confetti();
+}
+let party = 0;
+function confetti() {
+  const me = ++party, cv = $("confetti"), c = cv.getContext("2d"), W = cv.width = innerWidth, H = cv.height = innerHeight;
+  const colors = ["#2f7a56", "#f2b134", "#e4572e", "#3b82c4", "#b35fc2"];
+  const bits = Array.from({ length: 180 }, (_, i) => ({ x: Math.random() * W, y: -Math.random() * H * .8 - 10, vx: Math.random() * 2 - 1, vy: 2.5 + Math.random() * 3,
+    a: Math.random() * 6.3, va: Math.random() * .2 - .1, w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, k: colors[i % colors.length] }));
+  let last = performance.now();
+  requestAnimationFrame(function frame(now) {
+    if (me !== party) return;
+    const dt = Math.min((now - last) / 16.7, 3); last = now; c.clearRect(0, 0, W, H);
+    let on = 0;
+    for (const b of bits) {
+      b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; if (b.y < H + 20) on++;
+      c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.scale(1, Math.cos(b.a * 2)); c.fillStyle = b.k; c.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); c.restore();
+    }
+    if (on) requestAnimationFrame(frame);
+  });
+}
+$("end").addEventListener("close", () => { party++; $("confetti").width = 0; });
+$("endHome").onclick = () => { $("end").close(); location.hash = "exams"; };
+$("endReview").onclick = () => $("end").close();
+
+function disarm() {
+  confirming = retakeArm = quitArm = false; $("backBtn").textContent = "All exams"; $("backBtn").classList.remove("danger");
+  $("submitBtn").textContent = "Submit"; $("submitBtn").classList.remove("danger"); $("cancelBtn").hidden = true;
+  $("retakeBtn").textContent = "Retake"; $("retakeBtn").classList.remove("danger");
+}
+$("submitBtn").onclick = () => {
+  if (confirming) return finish();
+  disarm();
+  confirming = true; const blank = st.answers.filter(a => !a).length;
+  $("submitBtn").textContent = blank ? `Submit with ${blank} blank?` : "Confirm submit";
+  $("submitBtn").classList.add("danger"); $("cancelBtn").hidden = false;
+};
+$("cancelBtn").onclick = disarm;
+$("retakeBtn").onclick = () => {
+  if (!retakeArm) { retakeArm = true; $("retakeBtn").textContent = "Clear and restart?"; $("retakeBtn").classList.add("danger"); return; }
+  openExam(ex, true);
+};
+
+// Booklet
+let renderId = 0, kindNow = "problems", lastW = 0, rz;
+async function showDoc(kind) {
+  kindNow = kind; const my = ++renderId, e = ex, box = $("pages"); lastW = box.clientWidth;
+  box.innerHTML = '<p class="note">Loading…</p>';
+  try {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const pdf = await pdfjsLib.getDocument(file(e, kind)).promise;
+    if (my !== renderId) return; box.innerHTML = "";
+    const width = box.clientWidth, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i); if (my !== renderId) return;
+      const v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: (width / v1.width) * dpr });
+      const cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; box.appendChild(cv);
+      await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+    }
+  } catch (x) { if (my === renderId) box.innerHTML = `<p class="note">The booklet isn't stored with this site. <a href="${remote(e, kind)}" target="_blank" rel="noopener">Open the ${name(e)} ${kind} on phoXiv</a> and answer here.</p>`; }
+}
+window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (ex && !$("exam").hidden && Math.abs($("pages").clientWidth - lastW) > 40) showDoc(kindNow); }, 300); });
+function setTab(sol) {
+  $("tabProblems").className = sol ? "btn ghost" : "btn"; $("tabSolutions").className = sol ? "btn" : "btn ghost";
+  showDoc(sol ? "solutions" : "problems");
+}
+$("tabProblems").onclick = () => setTab(false);
+$("tabSolutions").onclick = () => setTab(true);
+
+function route() {
+  const id = location.hash.slice(1), e = EXAMS.find(e => e.id === id);
+  if (running()) { // the browser's Back button must not wipe a test by accident
+    if (ex.id === id) return;
+    if (st.answers.some(Boolean)) { location.hash = ex.id; return armQuit(); }
+    write(live(ex), null);
+  }
+  e ? openExam(e) : showHome(); window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+route();
+}
+</script>
+</body></html>
